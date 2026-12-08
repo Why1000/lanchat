@@ -1172,3 +1172,118 @@ pre {
     min-width: 40px;
   }
 }
+
+/* ---------- 扫码加入卡片（默认隐藏，长按设置按钮 0.6 秒显示） ---------- */
+html.qr-share-open,
+html.qr-share-open body {
+  overflow: hidden;
+}
+/* 长按时不弹出系统菜单 / 选中文字 */
+.settings-btn {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.qr-share {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 1900;
+  align-items: center;
+  justify-content: center;
+  background: rgba(8, 12, 18, 0.76);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  padding: calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+  box-sizing: border-box;
+}
+.qr-share.show {
+  display: flex;
+  animation: qr-share-fade 0.18s ease-out;
+}
+@keyframes qr-share-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.qr-share-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  max-width: 360px;
+  max-height: 100%;
+  overflow-y: auto;
+}
+.qr-share-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-shrink: 0;
+}
+.qr-share-title {
+  font-size: 17px;
+  font-weight: 600;
+  color: #ffffff;
+  letter-spacing: 0.5px;
+}
+.qr-share-icon-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.qr-share-icon-btn:active {
+  background: rgba(255, 255, 255, 0.28);
+}
+.qr-share-card {
+  padding: 22px 18px 18px;
+  background: #ffffff;
+  border-radius: 16px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.38);
+  text-align: center;
+}
+.qr-share-code svg {
+  display: block;
+  width: 100%;
+  max-width: 260px;
+  height: auto;
+  margin: 0 auto;
+}
+.qr-share-url {
+  margin-top: 12px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #4b5560;
+  word-break: break-all;
+}
+.qr-share-hint {
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.82);
+  flex-shrink: 0;
+}
+
+/* iPad / 平板：二维码更大、留白更舒展 */
+@media (min-width: 721px) {
+  .qr-share-panel {
+    max-width: 420px;
+    gap: 18px;
+  }
+  .qr-share-code svg {
+    max-width: 300px;
+  }
+}
+

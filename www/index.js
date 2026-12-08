@@ -1603,7 +1603,43 @@ function closeSettings() {
   applyBgColor(storedBgColor(), false);
 
   const settingsBtn = document.querySelector('.settings-btn');
-  if (settingsBtn) settingsBtn.addEventListener('click', openSettings);
+  if (settingsBtn) {
+    // 长按 0.6 秒显示“扫码加入”二维码（入口默认隐藏）；短按仍是设置
+    let pressTimer = null;
+    let longPressFired = false;
+    const cancelPress = () => {
+      if (pressTimer) {
+        clearTimeout(pressTimer);
+        pressTimer = null;
+      }
+    };
+    settingsBtn.addEventListener('pointerdown', (e) => {
+      if (e.button !== undefined && e.button !== 0) return;
+      longPressFired = false;
+      cancelPress();
+      pressTimer = setTimeout(() => {
+        pressTimer = null;
+        longPressFired = true;
+        if (navigator.vibrate) {
+          try { navigator.vibrate(12); } catch (err) { }
+        }
+        openQrShare();
+      }, 600);
+    });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => {
+      settingsBtn.addEventListener(ev, cancelPress);
+    });
+    settingsBtn.addEventListener('contextmenu', (e) => e.preventDefault());
+    settingsBtn.addEventListener('click', (e) => {
+      if (longPressFired) {
+        longPressFired = false;
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
+      openSettings();
+    });
+  }
   const closeBtn = document.getElementById('settingsCloseBtn');
   if (closeBtn) closeBtn.addEventListener('click', closeSettings);
   const picker = document.getElementById('bgColorInput');
@@ -1637,6 +1673,99 @@ function closeSettings() {
   } catch (e) {
     console.error('二维码生成失败', e);
   }
+})();
+
+// ---------- 扫码加入卡片 ----------
+// 入口默认隐藏：长按底部“设置”按钮 0.6 秒显示当前聊天室二维码，供其他手机 / iPad 扫码加入。
+// 二维码内容与网页端右侧二维码一致：当前页面地址。
+function renderQrShareCode() {
+  const holder = document.getElementById('qrShareCode');
+  if (!holder) return;
+  const url = location.href;
+  try {
+    const qr = qrcode(0, 'M');
+    qr.addData(url);
+    qr.make();
+    holder.innerHTML = qr.createSvgTag({ cellSize: 6, margin: 0 });
+    const label = document.getElementById('qrShareUrl');
+    if (label) label.textContent = url;
+  } catch (e) {
+    console.error('二维码生成失败', e);
+  }
+}
+
+function openQrShare() {
+  const root = document.getElementById('qrShare');
+  if (!root) return;
+  renderQrShareCode();
+  root.classList.add('show');
+  root.setAttribute('aria-hidden', 'false');
+  document.documentElement.classList.add('qr-share-open');
+}
+
+function closeQrShare() {
+  const root = document.getElementById('qrShare');
+  if (!root) return;
+  root.classList.remove('show');
+  root.setAttribute('aria-hidden', 'true');
+  document.documentElement.classList.remove('qr-share-open');
+}
+
+function copyTextFallback(text) {
+  return new Promise((resolve, reject) => {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '-1000px';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, ta.value.length);
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      ok ? resolve() : reject(new Error('copy failed'));
+    } catch (e) {
+      reject(e);
+    }
+  });
+}
+
+function shareQrEntry() {
+  const url = location.href;
+  const data = { title: document.title, text: '扫码加入内网快传聊天室', url: url };
+  const fallback = () => {
+    const copy = (navigator.clipboard && navigator.clipboard.writeText)
+      ? navigator.clipboard.writeText(url)
+      : copyTextFallback(url);
+    copy.then(() => showToast('链接已复制，可分享给其他设备'))
+      .catch(() => showToast('无法自动复制，请手动复制地址'));
+  };
+  if (navigator.share) {
+    navigator.share(data).catch((err) => {
+      if (err && err.name === 'AbortError') return;
+      fallback();
+    });
+    return;
+  }
+  fallback();
+}
+
+(function initQrShare() {
+  const root = document.getElementById('qrShare');
+  if (!root) return;
+  const closeBtn = document.getElementById('qrShareClose');
+  if (closeBtn) closeBtn.addEventListener('click', closeQrShare);
+  const shareBtn = document.getElementById('qrShareBtn');
+  if (shareBtn) shareBtn.addEventListener('click', shareQrEntry);
+  // 点击遮罩空白处关闭
+  root.addEventListener('click', (e) => {
+    if (e.target === root) closeQrShare();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && root.classList.contains('show')) closeQrShare();
+  });
 })();
 
 // ---------- 启动：恢复历史会话 + 绑定清空按钮 / 图片预览层 ----------
