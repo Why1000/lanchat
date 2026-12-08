@@ -6,6 +6,8 @@
 
 适合家庭 NAS、小型办公室、宿舍等可信局域网环境。
 
+![lanchat 界面预览](assets/screenshot.png)
+
 ---
 
 ## 目录
