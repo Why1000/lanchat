@@ -1,0 +1,39 @@
+# 依赖目录（部署时由 npm install 安装）
+node_modules/
+server/node_modules/
+
+# 日志与运行时产物
+*.log
+logs/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# 本地环境与敏感信息
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# 编辑器与 IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# 操作系统
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 临时文件与备份
+*.tmp
+*.bak
+*.orig
+*.zip
+*.tar.gz
+*.7z

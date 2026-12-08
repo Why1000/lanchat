@@ -1,0 +1,13 @@
+{
+  "name": "lanchat",
+  "version": "1.0.0",
+  "description": "内网快传聊天室：局域网网页聊天 + 文件/图片/视频点对点直传（基于 internal-chat 改造）",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

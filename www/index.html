@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#ffffff">
+  <title>内网快传聊天室</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%2364B5F6' d='M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z'/%3E%3C/svg%3E">
+  <script src="./qrcode.js?v=27"></script>
+  <script src="./xchatuser.js?v=27"></script>
+  <link rel="stylesheet" href="./style.css?v=36">
+  <script>
+    // 首屏即应用保存的背景色，避免加载时先闪一下默认背景
+    (function () {
+      try {
+        var saved = localStorage.getItem('lanchat_bg_color') || '#ffffff';
+        if (!/^#[0-9a-fA-F]{6}$/.test(saved)) saved = '#ffffff';
+        var n = parseInt(saved.slice(1), 16);
+        function ch(v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
+        var lum = 0.2126 * ch((n >> 16) & 255) + 0.7152 * ch((n >> 8) & 255) + 0.0722 * ch(n & 255);
+        document.documentElement.setAttribute('data-theme', lum > 0.45 ? 'light' : 'dark');
+        document.documentElement.style.setProperty('--bg', saved);
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', saved);
+      } catch (e) { }
+    })();
+  </script>
+</head>
+<body>
+  <div class="dragtip">
+    <h1>松开发送文件</h1>
+  </div>
+  <div class="left">
+    <div class="chat-wrapper" id="chatWrapper">
+    </div>
+    <div class="toolbar">
+      <div class="toolbar-left">
+        <button class="toolbar-btn file-btn" title="发送文件/图片/视频">
+          <svg viewBox="0 0 24 24" width="20" height="20">
+            <path fill="currentColor" d="M16.5 6v11.5c0 2.21-1.79 4-4 4s-4-1.79-4-4V5c0-1.38 1.12-2.5 2.5-2.5s2.5 1.12 2.5 2.5v10.5c0 .55-.45 1-1 1s-1-.45-1-1V6H10v9.5c0 1.38 1.12 2.5 2.5 2.5s2.5-1.12 2.5-2.5V5c0-2.21-1.79-4-4-4S7 2.79 7 5v12.5c0 3.04 2.46 5.5 5.5 5.5s5.5-2.46 5.5-5.5V6h-1.5z"/>
+          </svg>
+          <span>发文件</span>
+        </button>
+        <button class="toolbar-btn clear-btn" title="清空聊天记录">
+          <svg viewBox="0 0 24 24" width="20" height="20">
+            <path fill="currentColor" d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>
+          </svg>
+          <span>清空</span>
+        </button>
+      </div>
+      <div class="toolbar-right">
+        <span class="toolbar-tip">可拖入文件 / Ctrl+V 粘贴图片</span>
+        <button class="toolbar-btn settings-btn" title="设置">
+          <svg viewBox="0 0 24 24" width="20" height="20">
+            <path fill="currentColor" d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>
+          </svg>
+        </button>
+        <button class="toolbar-btn send-btn" title="发送消息">
+          <svg viewBox="0 0 24 24" width="20" height="20">
+            <path fill="currentColor" d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
+          </svg>
+          <span>发送</span>
+        </button>
+      </div>
+    </div>
+    <textarea id="messageInput" class="txt-msg" placeholder="输入消息，回车发送" enterkeyhint="send" autocapitalize="off" onkeydown="enterTxt(event)"></textarea>
+  </div>
+  <div class="right">
+    <div class="qr-box" id="qrBox">
+      <div class="qr-title">手机扫码加入</div>
+      <div id="qrcode"></div>
+      <div class="qr-url" id="qrUrl"></div>
+      <div class="qr-alt" id="qrAlt"></div>
+    </div>
+    <div class="users-head">
+      <span class="users-title">在线设备</span>
+      <span class="users-count" id="usersCount">未绑定设备</span>
+      <span class="users-actions">
+        <button type="button" class="link-btn" id="selectAllBtn">全选</button>
+        <button type="button" class="link-btn" id="clearSelectBtn" disabled>清空</button>
+      </span>
+    </div>
+    <ul id="users">
+    </ul>
+    <div class="room-tip" id="roomTip">勾选上方设备即可绑定，发送文件或消息时无需重复选择。</div>
+  </div>
+
+  <div class="modal" id="userSelectModal">
+    <div class="modal-content">
+      <h3>选择接收设备</h3>
+      <div class="user-list" id="userSelectList">
+      </div>
+      <div class="progress-container" style="display: none;">
+        <div class="progress-text">正在发送...</div>
+        <div class="progress-bar">
+          <div class="progress-bar-inner"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button onclick="cancelSendFile()">取消</button>
+        <button onclick="confirmSendFile()">发送</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="nicknameModal">
+    <div class="modal-content">
+      <h3 id="nicknameTitle">给自己起个名字</h3>
+      <div class="nickname-desc" id="nicknameDesc">这个名字会显示给局域网里的其他设备看</div>
+      <div class="nickname-input-container">
+        <input type="text" id="nicknameInput" maxlength="20" placeholder="如：我的手机、客厅电脑（最多20字）">
+      </div>
+      <div class="modal-footer">
+        <button onclick="closeNicknameModal()">先跳过</button>
+        <button onclick="saveNickname()">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="settingsModal">
+    <div class="modal-content settings-content">
+      <h3>设置</h3>
+      <div class="settings-section">
+        <div class="settings-label">昵称</div>
+        <div class="settings-desc">昵称会显示给局域网内的其他设备，修改后立即生效。</div>
+        <div class="settings-nickname-row">
+          <input type="text" id="settingsNicknameInput" maxlength="20" placeholder="请输入昵称（最多20字）">
+          <button type="button" class="settings-save-btn" id="settingsSaveNicknameBtn">保存</button>
+        </div>
+      </div>
+      <div class="settings-section">
+        <div class="settings-label">背景颜色</div>
+        <div class="settings-desc">选择喜欢的背景色，选择会保存在本机浏览器中，下次打开依然生效。</div>
+        <div class="bg-swatches" id="bgSwatches"></div>
+        <label class="bg-custom-row">
+          <span>自定义颜色</span>
+          <input type="color" id="bgColorInput" value="#ffffff">
+        </label>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="settingsCloseBtn">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="image-viewer" id="imageViewer">
+    <div class="image-viewer-panel">
+      <div class="image-viewer-bar">
+        <span class="image-viewer-name" id="imageViewerName">图片预览</span>
+        <div class="image-viewer-tools">
+          <button class="iv-btn" id="zoomOutBtn" title="缩小" type="button">−</button>
+          <span class="iv-zoom-label" id="zoomLabel">100%</span>
+          <button class="iv-btn" id="zoomInBtn" title="放大" type="button">＋</button>
+          <button class="iv-btn" id="zoomResetBtn" title="重置缩放" type="button">⟲</button>
+          <button class="iv-btn image-viewer-close" onclick="closeImagePreview()" title="关闭" type="button">✕</button>
+        </div>
+      </div>
+      <div class="image-viewer-stage" id="imageViewerStage">
+        <img class="image-viewer-img" id="imageViewerImg" alt="图片预览" draggable="false" />
+      </div>
+      <div class="image-viewer-foot">
+        <a class="image-viewer-save" id="imageViewerSave" download="image">保存图片</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="reader-viewer" id="readerViewer" role="dialog" aria-modal="true" aria-label="文字全屏阅读">
+    <div class="reader-bar">
+      <div class="reader-bar-inner">
+        <span class="reader-title" id="readerName">文字消息</span>
+        <button class="reader-close" id="readerClose" title="关闭（Esc）" type="button" aria-label="关闭全屏阅读">✕</button>
+      </div>
+    </div>
+    <div class="reader-stage" id="readerStage">
+      <div class="reader-content" id="readerContent"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="./index.js?v=36"></script>
+</body>
+</html>
